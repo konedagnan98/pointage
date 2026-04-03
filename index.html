@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pointage Personnel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0d0f14;
+      --surface: #13161e;
+      --card: #1a1e2a;
+      --border: #252a38;
+      --accent: #00e5a0;
+      --accent2: #005c41;
+      --warn: #ff6b6b;
+      --blue: #4f8ef7;
+      --blue2: #1a2a4a;
+      --text: #e8eaf0;
+      --muted: #6b7280;
+      --font-display: 'Syne', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-display);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* HEADER */
+    header {
+      display: flex; align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 40px; gap: 20px; flex-wrap: wrap;
+    }
+    .header-left h1 {
+      font-size: clamp(2rem, 5vw, 3rem); font-weight: 800;
+      letter-spacing: -1px; line-height: 1;
+    }
+    .header-left h1 span { color: var(--accent); }
+    .header-left p { color: var(--muted); font-size: 0.9rem; margin-top: 8px; font-family: var(--font-mono); }
+    .header-right { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+    .live-clock {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 20px; text-align: right; min-width: 155px;
+    }
+    .live-clock .time { font-family: var(--font-mono); font-size: 1.6rem; font-weight: 500; color: var(--accent); letter-spacing: 2px; }
+    .live-clock .date { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+    .btn-admin-open {
+      background: var(--blue2); border: 1px solid var(--blue);
+      color: var(--blue); border-radius: 12px; padding: 14px 18px;
+      font-family: var(--font-display); font-weight: 700; font-size: 0.82rem;
+      letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
+      transition: background 0.2s; white-space: nowrap;
+    }
+    .btn-admin-open:hover { background: rgba(79,142,247,0.18); }
+
+    /* CONFIG BANNER */
+    .config-banner {
+      background: linear-gradient(135deg, #1a1e2a, #1e2535);
+      border: 1px solid var(--accent2); border-left: 3px solid var(--accent);
+      border-radius: 12px; padding: 16px 20px; margin-bottom: 32px;
+      font-size: 0.82rem; color: var(--muted); font-family: var(--font-mono);
+    }
+    .config-banner strong { color: var(--accent); }
+    .config-banner input {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 10px; color: var(--text);
+      font-family: var(--font-mono); font-size: 0.8rem; width: 100%; margin-top: 8px;
+    }
+    .config-banner input:focus { outline: 1px solid var(--accent); }
+
+    /* FORM CARD */
+    .form-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 32px; margin-bottom: 32px;
+    }
+    .form-card h2 { font-size: 1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); margin-bottom: 24px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 8px; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); }
+    select, input[type="text"], input[type="password"] {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 16px; color: var(--text);
+      font-family: var(--font-display); font-size: 0.95rem;
+      transition: border-color 0.2s, box-shadow 0.2s; appearance: none; width: 100%;
+    }
+    select:focus, input[type="text"]:focus, input[type="password"]:focus {
+      outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,229,160,0.1);
+    }
+    select { cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+    .location-field { display: flex; gap: 10px; align-items: flex-end; }
+    .location-field input { flex: 1; }
+    .btn-locate {
+      background: var(--accent2); border: 1px solid var(--accent); color: var(--accent);
+      border-radius: 10px; padding: 12px 14px; font-size: 1rem; cursor: pointer;
+      transition: background 0.2s; white-space: nowrap;
+    }
+    .btn-locate:hover { background: rgba(0,229,160,0.15); }
+    .btn-row { display: flex; gap: 12px; margin-top: 24px; }
+    .btn {
+      flex: 1; padding: 14px 20px; border-radius: 10px;
+      font-family: var(--font-display); font-weight: 700; font-size: 0.95rem;
+      letter-spacing: 0.5px; cursor: pointer; border: none;
+      transition: transform 0.15s, opacity 0.2s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-arrivee { background: var(--accent); color: #0d0f14; }
+    .btn-depart { background: transparent; color: var(--warn); border: 1px solid var(--warn); }
+    .btn-arrivee:hover { opacity: 0.9; }
+    .btn-depart:hover { background: rgba(255,107,107,0.1); }
+    .status-msg {
+      border-radius: 10px; padding: 12px 16px; font-size: 0.88rem;
+      font-family: var(--font-mono); margin-top: 16px; display: none;
+    }
+    .status-msg.success { background: rgba(0,229,160,0.1); border: 1px solid var(--accent2); color: var(--accent); }
+    .status-msg.error   { background: rgba(255,107,107,0.1); border: 1px solid rgba(255,107,107,0.3); color: var(--warn); }
+
+    /* TABLE */
+    .table-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .table-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; border-bottom: 1px solid var(--border); }
+    .table-header h2 { font-size: 1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); }
+    .btn-export {
+      background: transparent; border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 8px 14px; font-family: var(--font-display);
+      font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-export:hover { border-color: var(--accent); color: var(--accent); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    thead th { padding: 12px 16px; text-align: left; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); background: var(--surface); font-weight: 600; }
+    tbody tr { border-top: 1px solid var(--border); transition: background 0.15s; }
+    tbody tr:hover { background: rgba(255,255,255,0.02); }
+    td { padding: 14px 16px; font-family: var(--font-mono); font-size: 0.82rem; vertical-align: middle; }
+    td:first-child { font-family: var(--font-display); font-weight: 600; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
+    .badge-arrivee { background: rgba(0,229,160,0.15); color: var(--accent); }
+    .badge-depart  { background: rgba(255,107,107,0.15); color: var(--warn); }
+    .badge-service { background: rgba(79,142,247,0.15); color: var(--blue); display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: 700; }
+    .empty-state { text-align: center; padding: 48px; color: var(--muted); font-family: var(--font-mono); font-size: 0.85rem; }
+    .loader { display: none; width: 16px; height: 16px; border: 2px solid rgba(0,229,160,0.3); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; margin-left: 10px; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* MODAL */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.75); backdrop-filter: blur(6px);
+      z-index: 100; align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 36px; width: 100%;
+      max-width: 560px; max-height: 90vh; overflow-y: auto;
+      position: relative; animation: modalIn 0.22s ease;
+    }
+    @keyframes modalIn { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .modal-close { position: absolute; top: 16px; right: 20px; background: none; border: none; color: var(--muted); font-size: 1.4rem; cursor: pointer; line-height: 1; }
+    .modal-close:hover { color: var(--text); }
+    .modal h2 { font-size: 1.1rem; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 6px; }
+    .modal h2 span { color: var(--blue); }
+    .modal p.sub { font-size: 0.8rem; color: var(--muted); font-family: var(--font-mono); margin-bottom: 28px; }
+
+    /* LOGIN */
+    .admin-login .field { margin-bottom: 16px; }
+    .btn-login { width: 100%; padding: 13px; background: var(--blue); color: #fff; border: none; border-radius: 10px; font-family: var(--font-display); font-weight: 700; font-size: 1rem; cursor: pointer; transition: opacity 0.2s; margin-top: 8px; }
+    .btn-login:hover { opacity: 0.88; }
+    .login-error { color: var(--warn); font-size: 0.82rem; font-family: var(--font-mono); margin-top: 10px; display: none; }
+
+    /* ADMIN PANEL */
+    .admin-panel { display: none; }
+    .admin-tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+    .tab-btn { padding: 8px 18px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-family: var(--font-display); font-weight: 600; font-size: 0.82rem; cursor: pointer; transition: all 0.15s; }
+    .tab-btn.active { background: var(--blue2); border-color: var(--blue); color: var(--blue); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Emp list */
+    .emp-list { margin-bottom: 20px; max-height: 240px; overflow-y: auto; }
+    .emp-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; }
+    .emp-info strong { display: block; font-size: 0.88rem; }
+    .emp-info span { font-size: 0.75rem; color: var(--muted); font-family: var(--font-mono); }
+    .btn-del { background: rgba(255,107,107,0.12); border: 1px solid rgba(255,107,107,0.3); color: var(--warn); border-radius: 8px; padding: 6px 12px; font-size: 0.75rem; font-weight: 700; cursor: pointer; transition: background 0.15s; }
+    .btn-del:hover { background: rgba(255,107,107,0.25); }
+    .add-emp-form { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .add-emp-form h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 16px; }
+    .add-emp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 500px) { .add-emp-grid { grid-template-columns: 1fr; } }
+    .span2 { grid-column: 1 / -1; }
+    .btn-add-emp { width: 100%; margin-top: 12px; padding: 11px; background: var(--accent); color: #0d0f14; border: none; border-radius: 10px; font-family: var(--font-display); font-weight: 700; font-size: 0.9rem; cursor: pointer; transition: opacity 0.2s; }
+    .btn-add-emp:hover { opacity: 0.88; }
+
+    /* Services */
+    .service-list { margin-bottom: 16px; max-height: 220px; overflow-y: auto; }
+    .service-item { display: flex; align-items: center; justify-content: space-between; padding: 9px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; font-size: 0.88rem; }
+    .add-service-row { display: flex; gap: 10px; }
+    .add-service-row input { flex: 1; }
+    .btn-add-svc { padding: 11px 18px; background: var(--blue); color: #fff; border: none; border-radius: 10px; font-family: var(--font-display); font-weight: 700; font-size: 0.88rem; cursor: pointer; transition: opacity 0.2s; white-space: nowrap; }
+    .btn-add-svc:hover { opacity: 0.88; }
+
+    /* Sécurité */
+    .pwd-form .field { margin-bottom: 14px; }
+    .btn-change-pwd { width: 100%; padding: 12px; background: var(--blue); color: #fff; border: none; border-radius: 10px; font-family: var(--font-display); font-weight: 700; font-size: 0.9rem; cursor: pointer; transition: opacity 0.2s; margin-top: 4px; }
+    .btn-change-pwd:hover { opacity: 0.88; }
+    .admin-logout-row { margin-top: 20px; text-align: right; }
+    .btn-logout { background: none; border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 7px 16px; font-family: var(--font-display); font-size: 0.8rem; cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+    .btn-logout:hover { color: var(--warn); border-color: var(--warn); }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-left">
+      <h1>POINTAGE<br/><span>PERSONNEL</span></h1>
+      <p>// système de présence</p>
+    </div>
+    <div class="header-right">
+      <button class="btn-admin-open" onclick="openAdminModal()">⚙ Admin</button>
+      <div class="live-clock">
+        <div class="time" id="clock">--:--:--</div>
+        <div class="date" id="dateDisplay">--/--/----</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONFIG -->
+  <div class="config-banner">
+    <strong>⚙ Configuration Google Sheets</strong> — Collez votre URL Google Apps Script ci-dessous
+<input type="text" id="scriptUrl" value="https://script.google.com/macros/s/AKfycbzerYwdZIOlh4zz-MXKR_P3Cva8YsA8GfJlbIKLaBMzMKDlkYnaPw0uWKLe1cnYmpPd/exec" placeholder="..." style="display:none"/>  </div>
+
+  <!-- FORMULAIRE POINTAGE -->
+  <div class="form-card">
+    <h2>// Nouveau pointage</h2>
+    <div class="form-grid">
+
+      <div class="field full">
+        <label>Employé</label>
+        <select id="selectEmp" onchange="syncEmpInfo()">
+          <option value="">— Sélectionner un employé —</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Nom</label>
+        <input type="text" id="nomAffiche" placeholder="Auto-rempli" readonly />
+      </div>
+      <div class="field">
+        <label>Prénom</label>
+        <input type="text" id="prenomAffiche" placeholder="Auto-rempli" readonly />
+      </div>
+      <div class="field full">
+        <label>Service</label>
+        <input type="text" id="serviceAffiche" placeholder="Auto-rempli" readonly />
+      </div>
+
+      <div class="field full">
+        <label>Localisation</label>
+        <div class="location-field">
+          <input type="text" id="localisation" placeholder="Cliquez sur 📍 pour détecter..." />
+          <button class="btn-locate" onclick="getLocation()">📍 Détecter</button>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-arrivee" onclick="pointer('Arrivée')">
+        ▶ Arrivée <span class="loader" id="loaderArrivee"></span>
+      </button>
+      <button class="btn btn-depart" onclick="pointer('Départ')">
+        ◼ Départ <span class="loader" id="loaderDepart"></span>
+      </button>
+    </div>
+    <div class="status-msg" id="statusMsg"></div>
+  </div>
+
+  <!-- TABLEAU -->
+  <div class="table-card">
+    <div class="table-header">
+      <h2>// Historique du jour</h2>
+      <button class="btn-export" onclick="exportCSV()">⬇ Export CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nom Prénom</th>
+            <th>Service</th>
+            <th>Type</th>
+            <th>Date</th>
+            <th>Heure</th>
+            <th>Localisation</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="6" class="empty-state">Aucun pointage enregistré</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════ MODAL ADMIN ══════════════ -->
+<div class="modal-overlay" id="adminOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeAdminModal()">✕</button>
+
+    <!-- LOGIN -->
+    <div class="admin-login" id="adminLogin">
+      <h2>Espace <span>Administrateur</span></h2>
+      <p class="sub">// accès protégé par mot de passe</p>
+      <div class="field">
+        <label>Mot de passe</label>
+        <input type="password" id="pwdInput" placeholder="••••••••"
+               onkeydown="if(event.key==='Enter') checkLogin()" />
+      </div>
+      <button class="btn-login" onclick="checkLogin()">Connexion</button>
+      <div class="login-error" id="loginError">❌ Mot de passe incorrect</div>
+    </div>
+
+    <!-- PANEL -->
+    <div class="admin-panel" id="adminPanel">
+      <h2>Panneau <span>Admin</span></h2>
+      <p class="sub">// gestion employés · services · sécurité</p>
+
+      <div class="admin-tabs">
+        <button class="tab-btn active" onclick="showTab('tabEmployes',this)">👤 Employés</button>
+        <button class="tab-btn" onclick="showTab('tabServices',this)">🏢 Services</button>
+        <button class="tab-btn" onclick="showTab('tabSecurite',this)">🔒 Sécurité</button>
+      </div>
+
+      <!-- TAB EMPLOYÉS -->
+      <div class="tab-content active" id="tabEmployes">
+        <div class="emp-list" id="empList"></div>
+        <div class="add-emp-form">
+          <h3>+ Ajouter un employé</h3>
+          <div class="add-emp-grid">
+            <div class="field">
+              <label>Nom</label>
+              <input type="text" id="newNom" placeholder="NOM" />
+            </div>
+            <div class="field">
+              <label>Prénom</label>
+              <input type="text" id="newPrenom" placeholder="Prénom" />
+            </div>
+            <div class="field span2">
+              <label>Service</label>
+              <select id="newService"></select>
+            </div>
+          </div>
+          <button class="btn-add-emp" onclick="addEmploye()">✚ Ajouter l'employé</button>
+        </div>
+      </div>
+
+      <!-- TAB SERVICES -->
+      <div class="tab-content" id="tabServices">
+        <div class="service-list" id="serviceList"></div>
+        <div class="add-service-row">
+          <input type="text" id="newServiceNom" placeholder="Nom du nouveau service..." />
+          <button class="btn-add-svc" onclick="addService()">✚ Ajouter</button>
+        </div>
+      </div>
+
+      <!-- TAB SÉCURITÉ -->
+      <div class="tab-content" id="tabSecurite">
+        <div class="pwd-form">
+          <div class="field">
+            <label>Ancien mot de passe</label>
+            <input type="password" id="oldPwd" placeholder="••••••••" />
+          </div>
+          <div class="field">
+            <label>Nouveau mot de passe</label>
+            <input type="password" id="newPwd" placeholder="••••••••" />
+          </div>
+          <div class="field">
+            <label>Confirmer le nouveau mot de passe</label>
+            <input type="password" id="confirmPwd" placeholder="••••••••" />
+          </div>
+          <button class="btn-change-pwd" onclick="changePassword()">🔒 Mettre à jour</button>
+          <div class="status-msg" id="pwdStatus" style="margin-top:12px;"></div>
+        </div>
+      </div>
+
+      <div class="admin-logout-row">
+        <button class="btn-logout" onclick="logout()">Déconnexion</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════
+//  ÉTAT GLOBAL
+// ════════════════════════════════
+let adminPassword = 'admin123'; // ← mot de passe par défaut
+
+let services = ['Direction','RH','Comptabilité','Informatique','Commercial','Logistique'];
+
+let employes = [
+  { nom:'MARTIN',  prenom:'Jean',    service:'Direction' },
+  { nom:'DUPONT',  prenom:'Sophie',  service:'RH' },
+  { nom:'BERNARD', prenom:'Luc',     service:'Comptabilité' },
+  { nom:'THOMAS',  prenom:'Marie',   service:'Informatique' },
+  { nom:'DIALLO',  prenom:'Fatou',   service:'Commercial' },
+  { nom:'KONÉ',    prenom:'Moussa',  service:'Logistique' },
+];
+
+let historique = [];
+
+// ════════════════════════════════
+//  HORLOGE
+// ════════════════════════════════
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('fr-FR');
+  document.getElementById('dateDisplay').textContent = now.toLocaleDateString('fr-FR');
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ════════════════════════════════
+//  SELECT EMPLOYÉS
+// ════════════════════════════════
+function buildEmpSelect() {
+  const sel = document.getElementById('selectEmp');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Sélectionner un employé —</option>';
+  employes.forEach((e, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `${e.nom} ${e.prenom}  —  ${e.service}`;
+    sel.appendChild(opt);
+  });
+  if (cur !== '') sel.value = cur;
+}
+
+function syncEmpInfo() {
+  const idx = document.getElementById('selectEmp').value;
+  if (idx === '') {
+    ['nomAffiche','prenomAffiche','serviceAffiche'].forEach(id => document.getElementById(id).value = '');
+    return;
+  }
+  const e = employes[parseInt(idx)];
+  document.getElementById('nomAffiche').value = e.nom;
+  document.getElementById('prenomAffiche').value = e.prenom;
+  document.getElementById('serviceAffiche').value = e.service;
+}
+
+// ════════════════════════════════
+//  GÉOLOCALISATION
+// ════════════════════════════════
+function getLocation() {
+  const btn = document.querySelector('.btn-locate');
+  btn.textContent = '⏳';
+  if (!navigator.geolocation) {
+    document.getElementById('localisation').value = 'Non supportée';
+    btn.textContent = '📍 Détecter'; return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      const lat = pos.coords.latitude.toFixed(5);
+      const lon = pos.coords.longitude.toFixed(5);
+      document.getElementById('localisation').value = `${lat}, ${lon}`;
+      btn.textContent = '✅';
+      setTimeout(() => btn.textContent = '📍 Détecter', 2000);
+    },
+    () => {
+      document.getElementById('localisation').value = 'Refusée';
+      btn.textContent = '📍 Détecter';
+    }
+  );
+}
+
+// ════════════════════════════════
+//  POINTAGE
+// ════════════════════════════════
+function pointer(type) {
+  const idx = document.getElementById('selectEmp').value;
+  if (idx === '') { showStatus('Veuillez sélectionner un employé.', 'error'); return; }
+  const emp = employes[parseInt(idx)];
+  const localisation = document.getElementById('localisation').value || 'Non renseignée';
+  const scriptUrl = document.getElementById('scriptUrl').value.trim();
+  const now = new Date();
+  const date = now.toLocaleDateString('fr-FR');
+  const heure = now.toLocaleTimeString('fr-FR');
+  const entry = { nom: emp.nom, prenom: emp.prenom, service: emp.service, type, date, heure, localisation };
+
+  addRow(entry);
+  historique.push(entry);
+
+  if (scriptUrl) {
+    const lid = type === 'Arrivée' ? 'loaderArrivee' : 'loaderDepart';
+    document.getElementById(lid).style.display = 'inline-block';
+    const params = new URLSearchParams({ nom: emp.nom, prenom: emp.prenom, service: emp.service, type, date, heure, localisation });
+    fetch(`${scriptUrl}?${params}`, { method: 'GET', mode: 'no-cors' })
+      .then(() => showStatus(`✅ "${type}" envoyé à Google Sheets — ${emp.prenom} ${emp.nom} (${emp.service})`, 'success'))
+      .catch(() => showStatus('⚠ Enregistré localement, envoi Sheets échoué.', 'error'))
+      .finally(() => { document.getElementById(lid).style.display = 'none'; });
+  } else {
+    showStatus(`✅ Pointage "${type}" — ${emp.prenom} ${emp.nom} · ${emp.service}`, 'success');
+  }
+
+  document.getElementById('selectEmp').value = '';
+  syncEmpInfo();
+  document.getElementById('localisation').value = '';
+}
+
+function addRow(e) {
+  const tbody = document.getElementById('tableBody');
+  if (tbody.querySelector('.empty-state')) tbody.innerHTML = '';
+  const badge = e.type === 'Arrivée'
+    ? `<span class="badge badge-arrivee">Arrivée</span>`
+    : `<span class="badge badge-depart">Départ</span>`;
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td>${e.nom} ${e.prenom}</td>
+    <td><span class="badge-service">${e.service}</span></td>
+    <td>${badge}</td>
+    <td>${e.date}</td>
+    <td>${e.heure}</td>
+    <td>${e.localisation}</td>
+  `;
+  tbody.prepend(tr);
+}
+
+function showStatus(msg, type, elId = 'statusMsg') {
+  const el = document.getElementById(elId);
+  el.textContent = msg;
+  el.className = 'status-msg ' + type;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 5000);
+}
+
+// ════════════════════════════════
+//  EXPORT CSV
+// ════════════════════════════════
+function exportCSV() {
+  if (!historique.length) { showStatus('Aucune donnée à exporter.', 'error'); return; }
+  const headers = ['Nom','Prénom','Service','Type','Date','Heure','Localisation'];
+  const rows = historique.map(e =>
+    [e.nom, e.prenom, e.service, e.type, e.date, e.heure, `"${e.localisation}"`].join(';')
+  );
+  const csv = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `pointage_${new Date().toLocaleDateString('fr-FR').replace(/\//g,'-')}.csv`;
+  a.click();
+}
+
+// ════════════════════════════════
+//  MODAL ADMIN
+// ════════════════════════════════
+function openAdminModal() {
+  document.getElementById('adminOverlay').classList.add('open');
+  document.getElementById('adminLogin').style.display = 'block';
+  document.getElementById('adminPanel').style.display = 'none';
+  document.getElementById('pwdInput').value = '';
+  document.getElementById('loginError').style.display = 'none';
+  setTimeout(() => document.getElementById('pwdInput').focus(), 100);
+}
+function closeAdminModal() {
+  document.getElementById('adminOverlay').classList.remove('open');
+}
+document.getElementById('adminOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeAdminModal();
+});
+
+function checkLogin() {
+  if (document.getElementById('pwdInput').value === adminPassword) {
+    document.getElementById('adminLogin').style.display = 'none';
+    document.getElementById('adminPanel').style.display = 'block';
+    renderAdminPanel();
+  } else {
+    document.getElementById('loginError').style.display = 'block';
+    document.getElementById('pwdInput').value = '';
+    document.getElementById('pwdInput').focus();
+  }
+}
+
+function logout() {
+  document.getElementById('adminPanel').style.display = 'none';
+  document.getElementById('adminLogin').style.display = 'block';
+  document.getElementById('pwdInput').value = '';
+}
+
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ════════════════════════════════
+//  RENDER ADMIN
+// ════════════════════════════════
+function renderAdminPanel() {
+  renderEmpList();
+  renderServiceList();
+  buildNewServiceSelect();
+}
+
+function renderEmpList() {
+  const el = document.getElementById('empList');
+  if (!employes.length) {
+    el.innerHTML = '<p style="color:var(--muted);font-size:.85rem;font-family:var(--font-mono);padding:10px 0">Aucun employé enregistré.</p>';
+    return;
+  }
+  el.innerHTML = employes.map((e, i) => `
+    <div class="emp-item">
+      <div class="emp-info">
+        <strong>${e.nom} ${e.prenom}</strong>
+        <span>${e.service}</span>
+      </div>
+      <button class="btn-del" onclick="deleteEmploye(${i})">✕ Supprimer</button>
+    </div>
+  `).join('');
+}
+
+function addEmploye() {
+  const nom    = document.getElementById('newNom').value.trim().toUpperCase();
+  const prenom = document.getElementById('newPrenom').value.trim();
+  const service = document.getElementById('newService').value;
+  if (!nom || !prenom || !service) { alert('Veuillez remplir tous les champs.'); return; }
+  employes.push({ nom, prenom, service });
+  document.getElementById('newNom').value = '';
+  document.getElementById('newPrenom').value = '';
+  renderEmpList();
+  buildEmpSelect();
+}
+
+function deleteEmploye(i) {
+  if (!confirm(`Supprimer ${employes[i].prenom} ${employes[i].nom} ?`)) return;
+  employes.splice(i, 1);
+  renderEmpList();
+  buildEmpSelect();
+}
+
+function renderServiceList() {
+  const el = document.getElementById('serviceList');
+  if (!services.length) {
+    el.innerHTML = '<p style="color:var(--muted);font-size:.85rem;font-family:var(--font-mono);padding:10px 0">Aucun service.</p>';
+    return;
+  }
+  el.innerHTML = services.map((s, i) => `
+    <div class="service-item">
+      <span>${s}</span>
+      <button class="btn-del" onclick="deleteService(${i})">✕ Supprimer</button>
+    </div>
+  `).join('');
+}
+
+function addService() {
+  const val = document.getElementById('newServiceNom').value.trim();
+  if (!val) return;
+  if (services.includes(val)) { alert('Ce service existe déjà.'); return; }
+  services.push(val);
+  document.getElementById('newServiceNom').value = '';
+  renderServiceList();
+  buildNewServiceSelect();
+}
+
+function deleteService(i) {
+  if (!confirm(`Supprimer le service "${services[i]}" ?`)) return;
+  services.splice(i, 1);
+  renderServiceList();
+  buildNewServiceSelect();
+}
+
+function buildNewServiceSelect() {
+  const sel = document.getElementById('newService');
+  sel.innerHTML = services.map(s => `<option value="${s}">${s}</option>`).join('');
+}
+
+function changePassword() {
+  const old = document.getElementById('oldPwd').value;
+  const nw  = document.getElementById('newPwd').value;
+  const cf  = document.getElementById('confirmPwd').value;
+  if (old !== adminPassword) { showStatus('❌ Ancien mot de passe incorrect.', 'error', 'pwdStatus'); return; }
+  if (nw.length < 4)         { showStatus('❌ Minimum 4 caractères requis.', 'error', 'pwdStatus'); return; }
+  if (nw !== cf)             { showStatus('❌ Les mots de passe ne correspondent pas.', 'error', 'pwdStatus'); return; }
+  adminPassword = nw;
+  ['oldPwd','newPwd','confirmPwd'].forEach(id => document.getElementById(id).value = '');
+  showStatus('✅ Mot de passe mis à jour avec succès.', 'success', 'pwdStatus');
+}
+
+// ════════════════════════════════
+//  INIT
+// ════════════════════════════════
+buildEmpSelect();
+</script>
+</body>
+</html>
